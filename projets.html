@@ -20,6 +20,7 @@
   --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Space Grotesk',system-ui,sans-serif;
 }
 body[data-p="fairytails"]{--acc:#a36bff;--acc-rgb:163,107,255}
+body[data-p="castings"]{--acc:#f2c14e;--acc-rgb:242,193,78}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg)}
 body{
@@ -152,6 +153,7 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
     <div class="seg" id="seg">
       <button type="button" data-id="stagely">Stagely</button>
       <button type="button" data-id="fairytails">Fairy Tails</button>
+      <button type="button" data-id="castings">Premier Rôle</button>
     </div>
     <button class="iconbtn" id="refresh" type="button" title="Actualiser">↻ SYNC</button>
   </header>
@@ -163,6 +165,8 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
 //  - Stagely     : /api/owner-signups (session admin de stagely.fr)
 //  - Fairy Tails : /api/owner-fairytails, qui relaie /api/admin-stats de
 //                  fairytails.fr (mot de passe gardé côté serveur).
+//  - Premier Rôle : /api/owner-castings, qui relaie les annonces de
+//                  l'appli castings (castme-three.vercel.app).
 // Session du tableau de bord (mot de passe seul, /api/owner-login). Une
 // session de l'app Stagely ouverte sur ce navigateur sert aussi.
 const DASH_KEY = 'projets_session';
@@ -247,7 +251,7 @@ function weeklyBars(dates) {
 // ── Connexion : un seul mot de passe pour tout le tableau de bord ──
 function stagelyGate(message) {
   view.innerHTML = `<div class="gate fade"><form class="panel" id="login">
-    <h2>Accès</h2><p>${esc(message || 'Mot de passe de ton compte Stagely. Il ouvre Stagely et Fairy Tails.')}</p>
+    <h2>Accès</h2><p>${esc(message || 'Mot de passe de ton compte Stagely. Il ouvre tous tes projets.')}</p>
     <div class="err" id="err"></div>
     <label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" required autofocus>
     <button type="submit">Entrer →</button>
@@ -481,13 +485,74 @@ function renderFairyTails(d) {
   countUp();
 }
 
+// ── Premier Rôle (l'appli castings) ──
+// La note sur 10 dépend du profil, rangé dans le navigateur de l'appli : ici on
+// ne montre que le marché, ce qui arrive et d'où.
+const CASTINGS_APP = 'https://castme-three.vercel.app';
+async function loadCastings() {
+  const t = token();
+  if (!t) return stagelyGate();
+  loading('SYNCHRONISATION DES CASTINGS… (jusqu’à 30 s)');
+  const r = await fetch('/api/owner-castings', { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+  const d = await r.json().catch(() => ({}));
+  if (current !== 'castings') return;
+  if (r.status === 401 || r.status === 403) { dropSession(r.status); return stagelyGate(r.status === 403 ? d.error : 'Session expirée, reconnecte-toi.'); }
+  if (!r.ok) return view.innerHTML = `<div class="state">${esc(d.error || 'Erreur ' + r.status)}</div>`;
+  renderCastings(d);
+}
+
+function renderCastings(d) {
+  const all = d.castings || [], now = Date.now();
+  const nb = n => (n || 0).toLocaleString('fr-FR');
+  const recent = h => all.filter(c => now - new Date(c.date) < h * 36e5).length;
+  const compte = cle => {
+    const m = new Map();
+    all.forEach(c => [].concat(cle(c) || []).forEach(k => k && m.set(k, (m.get(k) || 0) + 1)));
+    return [...m].sort((a, b) => b[1] - a[1]);
+  };
+  const barres = (rows, max = 8) => {
+    const top = rows.slice(0, max), hi = Math.max(1, ...top.map(r => r[1]));
+    return top.length ? top.map(([l, n]) => `<tr><td>${esc(l)}</td><td class="num"><strong>${nb(n)}</strong></td><td style="width:40%"><div class="bar"><b data-w="${Math.round(n / hi * 100)}%"></b></div></td></tr>`).join('')
+      : '<tr><td class="empty">—</td></tr>';
+  };
+  const ages = c => (c.ages || []).map(([a, b]) => a === b ? a + ' ans' : a + '–' + b + ' ans').join(', ');
+  const derniers = [...all].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 15);
+
+  view.innerHTML = `<div class="fade">
+    <div class="hero"><div><h1><span>Premier Rôle</span> · castings</h1><p>${nb(all.length)} ANNONCES · MAJ ${esc(d.maj ? fmtDT(d.maj).toUpperCase() : '—')}</p></div>
+      <a class="iconbtn" href="${CASTINGS_APP}" target="_blank" rel="noopener">OUVRIR L’APPLI →</a></div>
+    <div class="kpis">
+      ${kpi('Annonces en ligne', nb(all.length), compte(c => c.source).length + ' sources', true, all.length)}
+      ${kpi('Nouvelles 24 h', nb(recent(24)), 'publiées depuis hier', false, recent(24))}
+      ${kpi('Nouvelles 7 jours', nb(recent(168)), 'sur la semaine', false, recent(168))}
+      ${kpi('Avec email direct', nb(all.filter(c => c.email).length), 'postuler en un clic', false, all.filter(c => c.email).length)}
+      ${kpi('Avec cachet', nb(all.filter(c => c.cachet).length), 'rémunération indiquée', false, all.filter(c => c.cachet).length)}
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="ph">Par type</div><div class="tbl fun"><table style="min-width:0"><tbody>${barres(compte(c => c.categorie))}</tbody></table></div></div>
+      <div>
+        <div class="panel" style="margin-bottom:12px"><div class="ph">Par région <em>top 6</em></div><div class="tbl fun"><table style="min-width:0"><tbody>${barres(compte(c => c.zones), 6)}</tbody></table></div></div>
+        <div class="panel"><div class="ph">Par source</div><div class="tbl fun"><table style="min-width:0"><tbody>${barres(compte(c => c.source))}</tbody></table></div></div>
+      </div>
+    </div>
+    <div class="panel"><div class="ph">Dernières annonces</div>
+      <div class="tbl"><table><thead><tr><th>Date</th><th>Annonce</th><th>Type</th><th>Région</th><th>Âge</th></tr></thead><tbody>
+      ${derniers.length ? derniers.map(c => `<tr><td>${fmtDT(c.date)}</td><td><a href="${esc(c.lien)}" target="_blank" rel="noopener" style="color:inherit"><strong>${esc(c.titre)}</strong></a><div class="sub">${esc(c.source)}${c.cachet ? ' · ' + esc(c.cachet) : ''}</div></td><td>${esc(c.categorie || '—')}</td><td>${esc((c.zones || []).join(', ') || '—')}</td><td>${esc(ages(c) || '—')}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="empty">Aucune annonce</td></tr>'}
+      </tbody></table></div>
+    </div></div>`;
+  countUp();
+}
+
 // ── Navigation ──
-function load() { return (current === 'stagely' ? loadStagely() : loadFairyTails()).catch(() => { view.innerHTML = '<div class="state">Impossible de joindre le serveur.</div>'; }); }
+const LOADERS = { stagely: () => loadStagely(), fairytails: () => loadFairyTails(), castings: () => loadCastings() };
+const NOMS = { stagely: 'Stagely', fairytails: 'Fairy Tails', castings: 'Premier Rôle' };
+function load() { return LOADERS[current]().catch(() => { view.innerHTML = '<div class="state">Impossible de joindre le serveur.</div>'; }); }
 
 function show(id) {
   current = id;
   document.body.dataset.p = id;
-  document.title = (id === 'stagely' ? 'Stagely' : 'Fairy Tails') + ' — Mes projets';
+  document.title = NOMS[id] + ' — Mes projets';
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   history.replaceState(null, '', '#' + id);
   store.set(CHOICE_KEY, id);
@@ -502,7 +567,7 @@ tick(); setInterval(tick, 1000);
 // Ancien mot de passe Fairy Tails mémorisé avant qu'il passe côté serveur.
 store.del('projets_ft_key');
 const fromHash = location.hash.slice(1);
-show(['stagely', 'fairytails'].includes(fromHash) ? fromHash : (store.get(CHOICE_KEY) === 'fairytails' ? 'fairytails' : 'stagely'));
+show(NOMS[fromHash] ? fromHash : (NOMS[store.get(CHOICE_KEY)] ? store.get(CHOICE_KEY) : 'stagely'));
 </script>
 </body>
 </html>
