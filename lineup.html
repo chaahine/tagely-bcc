@@ -10,56 +10,52 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Line-up</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0a0a;--s1:#141414;--s2:#1c1c1c;--line:rgba(255,255,255,.07);--ink:#f5f5f4;--muted:#8a8a87;--faint:#4a4a48;--o:#f97316;--g:#34d399}
+:root{--bg:#070605;--ink:#f6f1ea;--muted:#8d857b;--faint:#3d3832;--line:rgba(246,241,234,.09);--o:#ff7a1a;--g:#3ee08f}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
-body{padding:max(32px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(40px,env(safe-area-inset-left));display:flex;flex-direction:column;min-height:100vh}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:32px}
-.club{font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--o);margin-bottom:8px}
-.title{font-size:34px;font-weight:700;letter-spacing:-.02em}
-.right{text-align:right}
-.clock{font-size:56px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
-.date{font-size:14px;color:var(--muted);margin-top:8px}
-main{flex:1}
-.label{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
-.tonight{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:16px}
-.show{position:relative;background:var(--s1);border-radius:20px;padding:26px 28px 22px;overflow:hidden}
-.show::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:transparent}
-.show.now::before{background:var(--g)}
-.show.next::before{background:var(--o)}
-.show.past{opacity:.35}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.time{font-size:40px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
-.tag{font-size:12px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:7px}
-.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.now .tag{color:var(--g)}
-.now .tag::before{animation:pulse 1.8s ease-in-out infinite}
-.next .tag{color:var(--o)}
-@keyframes pulse{50%{opacity:.25}}
-.sub{font-size:13px;color:var(--muted);margin:-10px 0 16px}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;height:100%;overflow:hidden}
+body{position:relative;display:flex;flex-direction:column;padding:max(36px,env(safe-area-inset-top)) max(48px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(48px,env(safe-area-inset-left))}
+body::before{content:"";position:fixed;inset:-20% -10% auto;height:90%;background:radial-gradient(ellipse 50% 60% at 50% 0%,rgba(255,150,70,.16),transparent 70%);pointer-events:none}
+body::after{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.7),transparent 60%);pointer-events:none}
+header,main,footer{position:relative;z-index:1}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.club{font-size:12px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--o)}
+.date{font-family:'Anton',sans-serif;font-size:44px;letter-spacing:.02em;text-transform:uppercase;line-height:1;margin-top:12px}
+.clock{font-size:20px;font-weight:300;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.04em;padding-top:2px}
+main{flex:1;display:flex;align-items:center;min-height:0}
+.shows{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));width:100%}
+.show{padding:0 36px;border-left:1px solid var(--line);transition:opacity .6s}
+.show:first-child{border-left:0;padding-left:0}
+.show:last-child{padding-right:0}
+.show.past{opacity:.22}
+.state{height:22px;font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;display:flex;align-items:center;gap:9px;color:var(--muted)}
+.now .state{color:var(--g)}
+.next .state{color:var(--o)}
+.now .state::before,.next .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.now .state::before{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.2;box-shadow:none}}
+.time{font-family:'Anton',sans-serif;font-size:clamp(72px,11vw,148px);line-height:.95;letter-spacing:.01em;margin:10px 0 26px;font-variant-numeric:tabular-nums}
+.now .time{color:var(--g);text-shadow:0 0 50px rgba(62,224,143,.25)}
+.next .time{color:var(--o);text-shadow:0 0 50px rgba(255,122,26,.25)}
+.room{font-size:13px;color:var(--muted);letter-spacing:.06em;margin:-14px 0 20px}
 ol{list-style:none}
-li{display:flex;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:24px;font-weight:500;letter-spacing:-.01em;line-height:1.2}
-li .n{width:18px;flex-shrink:0;font-size:14px;font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
-li .mc{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--o)}
-.empty{font-size:17px;color:var(--faint);padding:14px 0;border-top:1px solid var(--line)}
-.none{font-size:18px;color:var(--faint);padding:8px 0 4px}
-.tomorrow{margin-top:40px}
-.rows{background:var(--s1);border-radius:20px;padding:6px 28px}
-.row{display:flex;gap:24px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.row .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;width:70px;flex-shrink:0}
-.row .names{font-size:17px;color:var(--muted);line-height:1.5}
-.row .names b{color:var(--ink);font-weight:500}
-.msg{max-width:440px;margin:18vh auto 0;text-align:center;font-size:18px;color:var(--muted);line-height:1.5}
-footer{margin-top:28px;font-size:12px;color:var(--faint)}
-@media (max-width:900px){.tonight{grid-template-columns:1fr}.clock{font-size:42px}}
-@media (max-width:520px){body{padding-left:20px;padding-right:20px}.title{font-size:26px}.clock{font-size:34px}.time{font-size:32px}li{font-size:20px}.row{flex-direction:column;gap:4px}}
+li{padding:13px 0;border-top:1px solid var(--line)}
+li:last-child{border-bottom:1px solid var(--line)}
+.name{font-size:clamp(20px,2.4vw,30px);font-weight:500;letter-spacing:-.01em;line-height:1.15}
+.role{display:block;font-size:11px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--o);margin-bottom:5px}
+.empty{font-size:20px;color:var(--faint);padding:14px 0;border-top:1px solid var(--line)}
+.relache{width:100%;text-align:center}
+.relache b{display:block;font-family:'Anton',sans-serif;font-size:clamp(80px,14vw,180px);font-weight:400;line-height:1;text-transform:uppercase;color:var(--faint)}
+.relache span{font-size:16px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase}
+.msg{width:100%;text-align:center;font-size:18px;color:var(--muted);line-height:1.5}
+footer{font-size:11px;color:var(--faint);letter-spacing:.06em}
+@media (max-width:900px) and (orientation:portrait){html,body{overflow:auto;height:auto;min-height:100%}body{min-height:100vh}main{padding:40px 0}.shows{grid-template-columns:1fr;gap:56px}.show,.show:first-child{border-left:0;padding:0}.time{font-size:120px;margin:6px 0 20px}.name{font-size:30px}li{padding:16px 0}}
+@media (max-width:520px){body{padding-left:22px;padding-right:22px}.date{font-size:32px}.time{font-size:72px}}
 </style>
 </head>
 <body>
-<header><div><div class="club" id="club">&nbsp;</div><div class="title">Line-up</div></div><div class="right"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div></header>
+<header><div><div class="club" id="club">&nbsp;</div><div class="date" id="date">&nbsp;</div></div><div class="clock" id="clock">--:--</div></header>
 <main id="app"><div class="msg">Chargement…</div></main>
 <footer id="foot"></footer>
 <script>
@@ -82,36 +78,26 @@ function render() {
   document.getElementById('clock').textContent = now.hm;
   if (!data) return;
   document.getElementById('club').textContent = data.club || '';
-  const [today, tomorrow] = data.days;
-  document.getElementById('date').textContent = today ? today.label : '';
-  const isToday = today && today.date === now.ymd;
-  let nextMarked = false, html = '';
-  if (today) {
-    html += `<div class="label">Ce soir</div>`;
-    if (!today.shows.length) html += '<div class="none">Pas de séance ce soir.</div>';
-    else html += `<div class="tonight" style="--n:${Math.min(today.shows.length, 4)}">` + today.shows.map(s => {
-      let cls = '', tag = '';
-      if (isToday) {
-        const d = now.min - toMin(s.time);
-        if (d >= 0 && d < 75) { cls = 'now'; tag = 'En scène'; }
-        else if (d >= 75) cls = 'past';
-        else if (!nextMarked) { cls = 'next'; tag = 'Prochain'; nextMarked = true; }
-      }
-      const sub = [s.label, s.room].filter(Boolean).map(esc).join(' · ');
-      const list = s.lineup.length
-        ? `<ol>${s.lineup.map((n, k) => `<li><span class="n">${k + 1}</span>${esc(nice(n))}${k === 0 ? '<span class="mc">MC</span>' : ''}</li>`).join('')}</ol>`
-        : '<div class="empty">Line-up à venir</div>';
-      return `<section class="show ${cls}"><div class="top"><span class="time">${esc(s.time)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${list}</section>`;
-    }).join('') + '</div>';
-  }
-  if (tomorrow) {
-    html += `<section class="tomorrow"><div class="label">Demain · ${esc(tomorrow.label)}</div>`;
-    html += tomorrow.shows.length
-      ? '<div class="rows">' + tomorrow.shows.map(s => `<div class="row"><span class="t">${esc(s.time)}</span><span class="names">${s.lineup.length ? s.lineup.map((n, k) => `<b>${esc(nice(n))}</b>${k === 0 ? ' (MC)' : ''}`).join(' · ') : 'Line-up à venir'}</span></div>`).join('') + '</div>'
-      : '<div class="none">Pas de séance.</div>';
-    html += '</section>';
-  }
-  app.innerHTML = html;
+  const today = data.days.find(d => d.date === now.ymd) || data.days[0];
+  if (!today) return;
+  document.getElementById('date').textContent = today.label;
+  if (!today.shows.length) { app.innerHTML = '<div class="relache"><b>Relâche</b><span>Pas de spectacle aujourd\'hui</span></div>'; return; }
+  const live = today.date === now.ymd;
+  let nextMarked = false;
+  app.innerHTML = `<div class="shows" style="--n:${Math.min(today.shows.length, 4)}">` + today.shows.map(s => {
+    let cls = '', state = '';
+    if (live) {
+      const d = now.min - toMin(s.time);
+      if (d >= 0 && d < 75) { cls = 'now'; state = 'En scène'; }
+      else if (d >= 75) { cls = 'past'; state = 'Terminé'; }
+      else if (!nextMarked) { cls = 'next'; state = 'À suivre'; nextMarked = true; }
+    }
+    const room = [s.label, s.room].filter(Boolean).map(esc).join(' · ');
+    const list = s.lineup.length
+      ? `<ol>${s.lineup.map((n, k) => `<li>${k === 0 ? '<span class="role">MC</span>' : ''}<span class="name">${esc(nice(n))}</span></li>`).join('')}</ol>`
+      : '<div class="empty">Line-up à venir</div>';
+    return `<section class="show ${cls}"><div class="state">${state}</div><div class="time">${esc(s.time.replace(':', 'h'))}</div>${room ? `<div class="room">${room}</div>` : ''}${list}</section>`;
+  }).join('') + '</div>';
 }
 
 async function load() {
@@ -121,7 +107,7 @@ async function load() {
     if (r.status === 403 || r.status === 401) { data = null; app.innerHTML = '<div class="msg">Ce lien n\'est plus valide. Demande le nouveau lien au responsable.</div>'; return; }
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
-    document.getElementById('foot').textContent = 'Mis à jour à ' + parisNow().hm + ' · se met à jour tout seul';
+    document.getElementById('foot').textContent = 'Mis à jour à ' + parisNow().hm;
     render();
   } catch (e) {
     document.getElementById('foot').textContent = 'Pas de connexion — nouvel essai dans 1 minute';
