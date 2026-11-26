@@ -1147,6 +1147,17 @@ async function handleBillingReturn(params) {
             </div>
           </div>
 
+          <!-- Écran line-up (iPad du bar) -->
+          <div style="background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:20px">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--o);margin-bottom:16px;font-weight:700">📺 Écran line-up (bar)</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Ouvre ce lien sur l'iPad du bar : les line-ups de ce soir et demain, en lecture seule, sans connexion. Il se met à jour tout seul.</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+              <div id="s-lineup-link" style="flex:1;background:var(--s3);border:1px solid var(--border2);border-radius:6px;padding:10px 12px;font-size:11px;color:var(--b);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">…</div>
+              <button class="btn btn-ghost" onclick="copyLineupLink()" style="font-size:10px;flex-shrink:0">📋 Copier</button>
+              <button class="btn btn-ghost" onclick="window.open(buildLineupLink(),'_blank')" style="font-size:10px;flex-shrink:0">↗ Ouvrir</button>
+            </div>
+          </div>
+
           <!-- Séances -->
           <div style="background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:20px">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--o);margin-bottom:16px;font-weight:700">🎭 Séances par défaut</div>
@@ -1503,6 +1514,8 @@ function applyClubInfo(club) {
   setVal('s-deadline', currentClub.dispo_deadline_day);
   const linkEl = document.getElementById('s-portal-link');
   if (linkEl) linkEl.textContent = buildPortalLink().replace('https://', '');
+  const lineupEl = document.getElementById('s-lineup-link');
+  if (lineupEl) lineupEl.textContent = buildLineupLink().replace('https://', '');
   applyPlanGating();
   renderPlanCard();
   // Couche native : la deadline vient peut-être de changer (sauvegarde des
@@ -1799,6 +1812,14 @@ function resetOnboarding() {
 // plus jamais diverger (c'était exactement le bug initial : le texte
 // affiché ET le lien copié étaient chacun codés en dur séparément, sans
 // ?code=, et retombaient donc côté portail sur 'BCCD25' pour tout le monde).
+// Écran line-up du bar (lineup.html) : même code club que le portail.
+function buildLineupLink() {
+  return `${portalOrigin()}/lineup.html?code=${currentClub.portal_code}`;
+}
+function copyLineupLink() {
+  navigator.clipboard?.writeText(buildLineupLink()).then(() => toast('✓ Lien copié'));
+}
+
 function copyPortalLinkSettings() {
   const link = buildPortalLink();
   navigator.clipboard?.writeText(link).then(() => toast('✓ Lien copié'));

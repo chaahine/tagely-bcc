@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Line-up">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Line-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080808;--s1:#121212;--s2:#1a1a1a;--line:#262626;--ink:#f2f2f2;--muted:#7a7a7a;--o:#f97316;--g:#22c55e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;min-height:100%}
+body{padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:24px}
+.club{font-size:14px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--o)}
+.clock{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+h2{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:28px 0 12px}
+h2:first-of-type{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.show{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.show.now{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset}
+.show.next{border-color:var(--o)}
+.show.past{opacity:.4}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.time{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.tag{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:4px 8px;border-radius:6px}
+.now .tag{background:var(--g);color:#04210f}
+.next .tag{background:var(--o);color:#2a1100}
+.sub{font-size:13px;color:var(--muted);margin-left:auto;text-align:right}
+ol{list-style:none;counter-reset:n}
+li{counter-increment:n;display:flex;align-items:center;gap:12px;font-size:22px;font-weight:600;padding:9px 0;border-top:1px solid var(--line)}
+li::before{content:counter(n);width:28px;color:var(--muted);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.mc{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--o);border:1px solid var(--o);border-radius:5px;padding:2px 6px;margin-left:auto}
+.empty{font-size:16px;color:var(--muted);padding:10px 0;border-top:1px solid var(--line)}
+.none{font-size:18px;color:var(--muted);padding:20px 0}
+.msg{max-width:440px;margin:18vh auto 0;text-align:center;font-size:18px;color:var(--muted);line-height:1.5}
+footer{margin-top:28px;font-size:12px;color:#444}
+@media (max-width:520px){.clock{font-size:28px}.time{font-size:28px}li{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="club" id="club">Line-up</div><div class="clock" id="clock">--:--</div></header>
+<main id="app"><div class="msg">Chargement…</div></main>
+<footer id="foot"></footer>
+<script>
+const code = new URLSearchParams(location.search).get('code') || '';
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data = null;
+
+function parisNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('fr-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { ymd: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, min: (+p.hour) * 60 + (+p.minute) };
+}
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+function render() {
+  const now = parisNow();
+  document.getElementById('clock').textContent = now.hm;
+  if (!data) return;
+  document.getElementById('club').textContent = data.club || 'Line-up';
+  let nextMarked = false;
+  app.innerHTML = data.days.map((day, i) => {
+    const isToday = day.date === now.ymd;
+    const title = isToday ? `Ce soir · ${day.label}` : (i === 1 ? `Demain · ${day.label}` : day.label);
+    if (!day.shows.length) return `<h2>${esc(title)}</h2><div class="none">Pas de séance.</div>`;
+    const cards = day.shows.map(s => {
+      let cls = '', tag = '';
+      if (isToday) {
+        const d = now.min - toMin(s.time);
+        if (d >= 0 && d < 75) { cls = 'now'; tag = 'En scène'; }
+        else if (d >= 75) cls = 'past';
+        else if (!nextMarked) { cls = 'next'; tag = 'Prochain'; nextMarked = true; }
+      }
+      const sub = [s.label, s.room].filter(Boolean).map(esc).join(' · ');
+      const list = s.lineup.length
+        ? `<ol>${s.lineup.map((n, k) => `<li>${esc(n)}${k === 0 ? '<span class="mc">MC</span>' : ''}</li>`).join('')}</ol>`
+        : '<div class="empty">Line-up pas encore fait</div>';
+      return `<section class="show ${cls}"><div class="top"><span class="time">${esc(s.time)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}${sub ? `<span class="sub">${sub}</span>` : ''}</div>${list}</section>`;
+    }).join('');
+    return `<h2>${esc(title)}</h2><div class="grid">${cards}</div>`;
+  }).join('');
+}
+
+async function load() {
+  if (!code) { app.innerHTML = '<div class="msg">Lien incomplet. Copie le lien « Écran line-up » depuis les Réglages de Stagely.</div>'; return; }
+  try {
+    const r = await fetch('/api/lineup?code=' + encodeURIComponent(code), {cache: 'no-store'});
+    if (r.status === 403 || r.status === 401) { data = null; app.innerHTML = '<div class="msg">Ce lien n\'est plus valide. Demande le nouveau lien au responsable.</div>'; return; }
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+    document.getElementById('foot').textContent = 'Mis à jour à ' + parisNow().hm + ' · se met à jour tout seul';
+    render();
+  } catch (e) {
+    document.getElementById('foot').textContent = 'Pas de connexion — nouvel essai dans 1 minute';
+    if (!data) app.innerHTML = '<div class="msg">Pas de connexion. Nouvel essai dans 1 minute.</div>';
+  }
+}
+
+// L'écran reste allumé sur l'iPad du bar (Safari 16.4+), réactivé au retour sur l'onglet.
+async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); load(); } });
+
+load(); keepAwake();
+setInterval(load, 60000);
+setInterval(render, 15000);
+</script>
+</body>
+</html>
