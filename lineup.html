@@ -65,10 +65,11 @@ function render() {
   if (!data) return;
   document.getElementById('club').textContent = data.club || 'Line-up';
   let nextMarked = false;
-  app.innerHTML = data.days.map((day, i) => {
+  const today = data.days.find(d => d.date === now.ymd) || data.days[0];
+  app.innerHTML = (today ? [today] : []).map((day, i) => {
     const isToday = day.date === now.ymd;
     const title = isToday ? `Ce soir · ${day.label}` : (i === 1 ? `Demain · ${day.label}` : day.label);
-    if (!day.shows.length) return `<h2>${esc(title)}</h2><div class="none">Pas de séance.</div>`;
+    if (!day.shows.length) return `<h2>${esc(title)}</h2><div class="none">Pas de séance aujourd'hui.</div>`;
     const cards = day.shows.map(s => {
       let cls = '', tag = '';
       if (isToday) {
