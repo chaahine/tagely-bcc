@@ -12,39 +12,54 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#080808;--s1:#121212;--s2:#1a1a1a;--line:#262626;--ink:#f2f2f2;--muted:#7a7a7a;--o:#f97316;--g:#22c55e}
+:root{--bg:#0a0a0a;--s1:#141414;--s2:#1c1c1c;--line:rgba(255,255,255,.07);--ink:#f5f5f4;--muted:#8a8a87;--faint:#4a4a48;--o:#f97316;--g:#34d399}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;min-height:100%}
-body{padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:24px}
-.club{font-size:14px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--o)}
-.clock{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-h2{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:28px 0 12px}
-h2:first-of-type{margin-top:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.show{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
-.show.now{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset}
-.show.next{border-color:var(--o)}
-.show.past{opacity:.4}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.time{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-.tag{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:4px 8px;border-radius:6px}
-.now .tag{background:var(--g);color:#04210f}
-.next .tag{background:var(--o);color:#2a1100}
-.sub{font-size:13px;color:var(--muted);margin-left:auto;text-align:right}
-ol{list-style:none;counter-reset:n}
-li{counter-increment:n;display:flex;align-items:center;gap:12px;font-size:22px;font-weight:600;padding:9px 0;border-top:1px solid var(--line)}
-li::before{content:counter(n);width:28px;color:var(--muted);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
-.mc{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--o);border:1px solid var(--o);border-radius:5px;padding:2px 6px;margin-left:auto}
-.empty{font-size:16px;color:var(--muted);padding:10px 0;border-top:1px solid var(--line)}
-.none{font-size:18px;color:var(--muted);padding:20px 0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
+body{padding:max(32px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(40px,env(safe-area-inset-left));display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.club{font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--o);margin-bottom:8px}
+.title{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.right{text-align:right}
+.clock{font-size:56px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.date{font-size:14px;color:var(--muted);margin-top:8px}
+main{flex:1}
+.label{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.tonight{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:16px}
+.show{position:relative;background:var(--s1);border-radius:20px;padding:26px 28px 22px;overflow:hidden}
+.show::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:transparent}
+.show.now::before{background:var(--g)}
+.show.next::before{background:var(--o)}
+.show.past{opacity:.35}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.time{font-size:40px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.tag{font-size:12px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:7px}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.now .tag{color:var(--g)}
+.now .tag::before{animation:pulse 1.8s ease-in-out infinite}
+.next .tag{color:var(--o)}
+@keyframes pulse{50%{opacity:.25}}
+.sub{font-size:13px;color:var(--muted);margin:-10px 0 16px}
+ol{list-style:none}
+li{display:flex;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:24px;font-weight:500;letter-spacing:-.01em;line-height:1.2}
+li .n{width:18px;flex-shrink:0;font-size:14px;font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
+li .mc{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--o)}
+.empty{font-size:17px;color:var(--faint);padding:14px 0;border-top:1px solid var(--line)}
+.none{font-size:18px;color:var(--faint);padding:8px 0 4px}
+.tomorrow{margin-top:40px}
+.rows{background:var(--s1);border-radius:20px;padding:6px 28px}
+.row{display:flex;gap:24px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;width:70px;flex-shrink:0}
+.row .names{font-size:17px;color:var(--muted);line-height:1.5}
+.row .names b{color:var(--ink);font-weight:500}
 .msg{max-width:440px;margin:18vh auto 0;text-align:center;font-size:18px;color:var(--muted);line-height:1.5}
-footer{margin-top:28px;font-size:12px;color:#444}
-@media (max-width:520px){.clock{font-size:28px}.time{font-size:28px}li{font-size:19px}}
+footer{margin-top:28px;font-size:12px;color:var(--faint)}
+@media (max-width:900px){.tonight{grid-template-columns:1fr}.clock{font-size:42px}}
+@media (max-width:520px){body{padding-left:20px;padding-right:20px}.title{font-size:26px}.clock{font-size:34px}.time{font-size:32px}li{font-size:20px}.row{flex-direction:column;gap:4px}}
 </style>
 </head>
 <body>
-<header><div class="club" id="club">Line-up</div><div class="clock" id="clock">--:--</div></header>
+<header><div><div class="club" id="club">&nbsp;</div><div class="title">Line-up</div></div><div class="right"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div></header>
 <main id="app"><div class="msg">Chargement…</div></main>
 <footer id="foot"></footer>
 <script>
@@ -59,17 +74,22 @@ function parisNow() {
 }
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
+// Les noms sont saisis en MAJUSCULES : on les remet en casse normale pour la lecture.
+const nice = n => String(n).toLowerCase().replace(/(^|[\s'’\-])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());
+
 function render() {
   const now = parisNow();
   document.getElementById('clock').textContent = now.hm;
   if (!data) return;
-  document.getElementById('club').textContent = data.club || 'Line-up';
-  let nextMarked = false;
-  app.innerHTML = data.days.map((day, i) => {
-    const isToday = day.date === now.ymd;
-    const title = isToday ? `Ce soir · ${day.label}` : (i === 1 ? `Demain · ${day.label}` : day.label);
-    if (!day.shows.length) return `<h2>${esc(title)}</h2><div class="none">Pas de séance.</div>`;
-    const cards = day.shows.map(s => {
+  document.getElementById('club').textContent = data.club || '';
+  const [today, tomorrow] = data.days;
+  document.getElementById('date').textContent = today ? today.label : '';
+  const isToday = today && today.date === now.ymd;
+  let nextMarked = false, html = '';
+  if (today) {
+    html += `<div class="label">Ce soir</div>`;
+    if (!today.shows.length) html += '<div class="none">Pas de séance ce soir.</div>';
+    else html += `<div class="tonight" style="--n:${Math.min(today.shows.length, 4)}">` + today.shows.map(s => {
       let cls = '', tag = '';
       if (isToday) {
         const d = now.min - toMin(s.time);
@@ -79,12 +99,19 @@ function render() {
       }
       const sub = [s.label, s.room].filter(Boolean).map(esc).join(' · ');
       const list = s.lineup.length
-        ? `<ol>${s.lineup.map((n, k) => `<li>${esc(n)}${k === 0 ? '<span class="mc">MC</span>' : ''}</li>`).join('')}</ol>`
-        : '<div class="empty">Line-up pas encore fait</div>';
-      return `<section class="show ${cls}"><div class="top"><span class="time">${esc(s.time)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}${sub ? `<span class="sub">${sub}</span>` : ''}</div>${list}</section>`;
-    }).join('');
-    return `<h2>${esc(title)}</h2><div class="grid">${cards}</div>`;
-  }).join('');
+        ? `<ol>${s.lineup.map((n, k) => `<li><span class="n">${k + 1}</span>${esc(nice(n))}${k === 0 ? '<span class="mc">MC</span>' : ''}</li>`).join('')}</ol>`
+        : '<div class="empty">Line-up à venir</div>';
+      return `<section class="show ${cls}"><div class="top"><span class="time">${esc(s.time)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${list}</section>`;
+    }).join('') + '</div>';
+  }
+  if (tomorrow) {
+    html += `<section class="tomorrow"><div class="label">Demain · ${esc(tomorrow.label)}</div>`;
+    html += tomorrow.shows.length
+      ? '<div class="rows">' + tomorrow.shows.map(s => `<div class="row"><span class="t">${esc(s.time)}</span><span class="names">${s.lineup.length ? s.lineup.map((n, k) => `<b>${esc(nice(n))}</b>${k === 0 ? ' (MC)' : ''}`).join(' · ') : 'Line-up à venir'}</span></div>`).join('') + '</div>'
+      : '<div class="none">Pas de séance.</div>';
+    html += '</section>';
+  }
+  app.innerHTML = html;
 }
 
 async function load() {
