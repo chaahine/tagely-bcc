@@ -396,7 +396,7 @@ html.light{
 .nt-row{display:grid;grid-template-columns:minmax(150px,1.3fr) 92px minmax(150px,1.4fr) 150px 120px;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:10px 14px}
 .nt-name{font-family:Rajdhani,sans-serif;font-weight:700;font-size:14px;letter-spacing:.5px;display:flex;align-items:center;gap:7px;min-width:0}
 .nt-name span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nt-g{display:inline-flex;border:1px solid var(--border2);border-radius:5px;overflow:hidden}
+.nt-g{display:inline-flex;justify-self:start;border:1px solid var(--border2);border-radius:5px;overflow:hidden}
 .nt-g button{background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;padding:4px 9px;cursor:pointer;font-family:inherit}
 .nt-g button.on-m{background:rgba(96,165,250,.15);color:#60a5fa}
 .nt-g button.on-f{background:rgba(244,114,182,.15);color:#f472b6}
@@ -4007,6 +4007,9 @@ function renderHumoristes(){
 // genre confirmé (recherche ou admin) ; tant qu'il manque, le genre « m »
 // historique par défaut est affiché comme « à préciser ».
 let notesFilter = 'all', notesQ = '', notesSort = 'level';
+// Ordre figé entre deux clics : noter quelqu'un ne doit pas le faire sauter
+// ailleurs dans la liste sous la souris. Retrié au changement de filtre/tri/recherche.
+let notesOrder = null;
 const _notesTimers = {};
 
 function setNotesFilter(f) {
@@ -4022,7 +4025,7 @@ function starsHtml(id, kind, val) {
     `<button class="${n <= (val || 0) ? 'on' : ''}" title="${n}/5" onclick="setNote('${jsAttr(id)}','${kind}',${n})">${kind === 'mc_level' ? '●' : '★'}</button>`).join('')}</div>`;
 }
 
-function renderNotes() {
+function renderNotes(keepOrder) {
   const list = document.getElementById('notes-list');
   if (!list) return;
   const bdg = document.getElementById('bdg-notes');
@@ -4036,8 +4039,14 @@ function renderNotes() {
     if (notesFilter === 'g') return !c.gender_set;
     return true;
   });
-  rows.sort(notesSort === 'name' ? (a, b) => a.name.localeCompare(b.name)
-    : (a, b) => noteEff(b) - noteEff(a) || a.name.localeCompare(b.name));
+  if (keepOrder && notesOrder) {
+    const idx = new Map(notesOrder.map((id, i) => [id, i]));
+    rows.sort((a, b) => (idx.get(a.id) ?? 1e9) - (idx.get(b.id) ?? 1e9));
+  } else {
+    rows.sort(notesSort === 'name' ? (a, b) => a.name.localeCompare(b.name)
+      : (a, b) => noteEff(b) - noteEff(a) || a.name.localeCompare(b.name));
+    notesOrder = rows.map(c => c.id);
+  }
   const cnt = document.getElementById('notes-count');
   if (cnt) cnt.textContent = `${actifs.filter(c => c.level).length}/${actifs.length} notés par toi`;
   if (!rows.length) { list.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:20px;text-align:center">Aucun humoriste ne correspond.</div>`; return; }
@@ -4064,7 +4073,7 @@ function setNote(id, kind, n) {
   const c = COMEDIANS.find(x => x.id === id);
   if (!c) return;
   c[kind] = c[kind] === n ? null : n;   // reclic sur la même étoile = effacer
-  renderNotes();
+  renderNotes(true);
   queueComedianSave(c);
 }
 
@@ -4072,7 +4081,7 @@ function setGender(id, g) {
   const c = COMEDIANS.find(x => x.id === id);
   if (!c) return;
   c.gender = g; c.gender_set = true;
-  renderNotes();
+  renderNotes(true);
   queueComedianSave(c);
 }
 
