@@ -391,6 +391,30 @@ html.light{
 
 /* ── HUMORISTES ── */
 .hum-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+/* Page Notes : notation 1 à 5 des humoristes */
+.nt-list{display:flex;flex-direction:column;gap:6px}
+.nt-row{display:grid;grid-template-columns:minmax(150px,1.3fr) 92px minmax(150px,1.4fr) 150px 120px;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:10px 14px}
+.nt-name{font-family:Rajdhani,sans-serif;font-weight:700;font-size:14px;letter-spacing:.5px;display:flex;align-items:center;gap:7px;min-width:0}
+.nt-name span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-g{display:inline-flex;border:1px solid var(--border2);border-radius:5px;overflow:hidden}
+.nt-g button{background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;padding:4px 9px;cursor:pointer;font-family:inherit}
+.nt-g button.on-m{background:rgba(96,165,250,.15);color:#60a5fa}
+.nt-g button.on-f{background:rgba(244,114,182,.15);color:#f472b6}
+.nt-g.unset{border-color:var(--ob)}
+.nt-auto{font-size:10px;color:var(--muted);line-height:1.45;min-width:0}
+.nt-auto .st{color:var(--muted);font-size:12px;letter-spacing:1px}
+.nt-auto .why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.nt-auto .why.open{-webkit-line-clamp:unset}
+.nt-lbl{font-size:8px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted2);margin-bottom:2px}
+.nt-stars{display:inline-flex;gap:1px}
+.nt-stars button{background:none;border:none;cursor:pointer;font-size:19px;line-height:1;padding:0 1px;color:var(--border2);transition:transform .08s,color .08s}
+.nt-stars button.on{color:var(--gold)}
+.nt-stars button:hover{transform:scale(1.15)}
+.nt-stars.mc button{font-size:15px}
+.nt-stars.mc button.on{color:var(--o)}
+.nt-chip{font-size:10px;padding:4px 10px;border-radius:12px;border:1px solid var(--border2);background:var(--s2);color:var(--muted);cursor:pointer;font-family:inherit}
+.nt-chip.on{background:var(--o2);color:var(--o);border-color:var(--ob)}
+@media (max-width:900px){.nt-row{grid-template-columns:1fr 1fr}.nt-auto{grid-column:1/-1}}
 .sinp{
   background:var(--s2);border:1px solid var(--border2);border-radius:3px;
   padding:6px 10px;color:var(--text);font-size:11px;font-family:'Rajdhani',sans-serif;width:180px;
@@ -984,6 +1008,7 @@ async function handleBillingReturn(params) {
   <div class="ni" onclick="nav('dispos')"><span class="ni-lbl">Disponibilités</span><span class="nbadge" id="bdg-dispos">8</span></div>
   <div class="ns">Gestion</div>
   <div class="ni" onclick="nav('humoristes')"><span class="ni-lbl">Humoristes</span><span class="nbadge" id="bdg-humoristes" style="background:var(--s3);color:var(--muted)">0</span></div>
+  <div class="ni" onclick="nav('notes')"><span class="ni-lbl">Notes</span><span class="nbadge" id="bdg-notes" style="background:var(--s3);color:var(--muted)">0</span></div>
   <div class="ni" id="ni-money" onclick="nav('chapeau')"><span class="ni-lbl" id="ni-money-lbl">Chapeau</span></div>
   <div class="ni" onclick="nav('reglages')"><span class="ni-lbl">Réglages</span></div>
 
@@ -1056,7 +1081,7 @@ async function handleBillingReturn(params) {
           <span><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--g);margin-right:3px"></span>Dispo</span>
         </div>
         <div style="margin-left:auto;display:flex;gap:5px">
-          <button class="btn btn-ghost" onclick="clearAll()">Réinitialiser</button>
+          <button class="btn btn-ghost" onclick="openProposeLineups()" title="Stagely remplit les places libres de la semaine avec les humoristes dispos — tu valides avant">✨ Proposer les line-ups</button><button class="btn btn-ghost" onclick="clearAll()">Réinitialiser</button>
           <button class="btn btn-o" onclick="exportLU()">↓ Exporter</button>
         </div>
       </div>
@@ -1093,6 +1118,29 @@ async function handleBillingReturn(params) {
         <button onclick="deleteAllComedians()" style="padding:4px 12px;border-radius:4px;font-size:10px;border:1px solid rgba(239,68,68,.3);color:var(--r);background:rgba(239,68,68,.06);cursor:pointer;font-family:'Rajdhani',sans-serif">🗑 Supprimer tout</button>
       </div>
       <div class="hum-cards" id="hcards"></div>
+    </div>
+
+    <!-- NOTES : notation 1 à 5 des humoristes et des MC -->
+    <div id="view-notes" class="view">
+      <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:12px;max-width:760px">
+        Note chaque humoriste de 1 à 5 sur scène, et en MC s'il en fait. La <strong style="color:var(--text)">note Stagely</strong>
+        vient d'une recherche en ligne (spectacles, télé, festivals, réseaux) : elle sert tant que tu n'as pas mis la tienne.
+        Ces notes et le genre servent à <strong style="color:var(--text)">✨ Proposer les line-ups</strong> dans le Planning.
+        Reclique sur une étoile déjà allumée pour effacer ta note.
+      </div>
+      <div class="hum-toolbar">
+        <input class="sinp" type="text" placeholder="Rechercher..." oninput="notesQ=this.value;renderNotes()">
+        <button class="nt-chip on" data-f="all" onclick="setNotesFilter('all')">Tous</button>
+        <button class="nt-chip" data-f="todo" onclick="setNotesFilter('todo')">À noter</button>
+        <button class="nt-chip" data-f="f" onclick="setNotesFilter('f')">Femmes</button>
+        <button class="nt-chip" data-f="g" onclick="setNotesFilter('g')">Genre à préciser</button>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted)" id="notes-count"></div>
+        <select class="fsl" style="width:auto;padding:4px 8px;font-size:10px" onchange="notesSort=this.value;renderNotes()">
+          <option value="level">Tri : meilleure note</option>
+          <option value="name">Tri : nom</option>
+        </select>
+      </div>
+      <div class="nt-list" id="notes-list"></div>
     </div>
 
     <!-- RÉGLAGES -->
@@ -2726,9 +2774,9 @@ async function hvSubmit() {
 // NAVIGATION ADMIN
 // ══════════════════════════════════════════════════
 
-const PTITLES = {dashboard:'Dashboard',planning:'Planning',dispos:'Disponibilités',humoristes:'Humoristes',reglages:'Réglages',chapeau:'🎩 Chapeau',cachet:'💶 Cachets'};
+const PTITLES = {dashboard:'Dashboard',planning:'Planning',dispos:'Disponibilités',humoristes:'Humoristes',notes:'⭐ Notes',reglages:'Réglages',chapeau:'🎩 Chapeau',cachet:'💶 Cachets'};
 const PACTIONS = {
-  planning:`<button class="btn btn-ghost" onclick="clearAll()">Réinitialiser</button><button class="btn btn-ghost" onclick="exportPDF()" style="font-size:9px">📄 PDF</button><button class="btn btn-ghost" onclick="exportLU()">↓ Exporter</button><button class="btn btn-o" onclick="openSendPlanningModal()" style="font-weight:700">📲 Envoyer le planning</button>`,
+  planning:`<button class="btn btn-ghost" onclick="openProposeLineups()" title="Stagely remplit les places libres de la semaine avec les humoristes dispos — tu valides avant">✨ Proposer les line-ups</button><button class="btn btn-ghost" onclick="clearAll()">Réinitialiser</button><button class="btn btn-ghost" onclick="exportPDF()" style="font-size:9px">📄 PDF</button><button class="btn btn-ghost" onclick="exportLU()">↓ Exporter</button><button class="btn btn-o" onclick="openSendPlanningModal()" style="font-weight:700">📲 Envoyer le planning</button>`,
   dispos:`<button class="btn btn-b" onclick="relancerTous()">⏰ Relancer</button><button class="btn btn-o" onclick="openModal('modal-dispo')">✉ Demandes</button>`,
   humoristes:`<button class="btn btn-o" onclick="openModal('modal-add-hum')">+ Ajouter</button>`,
   reglages:`<button class="btn btn-o" onclick="toast('✓ Sauvegardé')">Sauvegarder</button>`,
@@ -2805,6 +2853,7 @@ function nav(id) {
   if(id==='planning') { renderPlanning(); scheduleReminders(); }
   if(id==='dispos') renderDispos();
   if(id==='humoristes') renderHumoristes();
+  if(id==='notes') renderNotes();
   if(id==='reglages') {
     const vr = document.getElementById('view-reglages');
     if(vr) vr.style.display = 'block';
@@ -3470,6 +3519,137 @@ function unassign(key,id){
   if(document.getElementById('view-humoristes')?.classList.contains('on')) renderHumoristes();
 }
 function clearAll(){assignments={};saveToSupabase();renderPlanning();toast('Planning réinitialisé');}
+
+// ══════════════════════════════════════════════════
+// LINE-UPS PROPOSÉS AUTOMATIQUEMENT
+// ══════════════════════════════════════════════════
+// Bouton « ✨ Proposer les line-ups » : remplit les places LIBRES des
+// séances de la semaine affichée avec les humoristes qui se sont déclarés
+// dispos. Rien n'est écrit tant que l'admin n'a pas cliqué « Appliquer »,
+// les line-ups déjà commencés sont gardés tels quels (on complète
+// seulement), et rien n'est envoyé aux humoristes.
+// Règles : un MC déclaré en tête si le créneau est vide, un headliner pour
+// fermer, au moins une humoriste si possible, puis les plus prioritaires /
+// les plus fiables — en faisant tourner ceux qui ont le moins joué ce mois.
+// ── TEST-EXTRACT-START: proposeLineups ──
+function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancelled }) {
+  const PRIO = { headliner: 3, regular: 2, new: 1 };
+  // Niveau sur 5 noté par l'admin dans la fiche ; sans note, on le déduit de
+  // la priorité (headliner ≈ 4, régulier ≈ 3, nouveau ≈ 2).
+  // Ordre : ta note > la note de recherche de Stagely (level_auto) > priorité.
+  const lvl = (c) => (c.level >= 1 && c.level <= 5) ? c.level
+    : (c.level_auto >= 1 && c.level_auto <= 5) ? c.level_auto
+    : ({ headliner: 4, regular: 3, new: 2 }[c.prio] || 2);
+  const mcLvl = (c) => (c.mc_level >= 1 && c.mc_level <= 5) ? c.mc_level : 0;
+  const byId = new Map(comedians.filter(c => c.active !== false).map(c => [c.id, c]));
+  const load = {};   // passages du mois (existants + proposés)
+  Object.entries(assignments || {}).forEach(([k, ids]) => {
+    (ids || []).forEach(id => { const m = k.slice(0, 7); load[id + '|' + m] = (load[id + '|' + m] || 0) + 1; });
+  });
+  const dayLoad = {}; // passages du jour (une même soirée : on évite d'enchaîner)
+  Object.entries(assignments || {}).forEach(([k, ids]) => {
+    (ids || []).forEach(id => { const d = k.slice(0, 10); dayLoad[id + '|' + d] = (dayLoad[id + '|' + d] || 0) + 1; });
+  });
+  const out = {};
+  [...slotKeys].sort().forEach(key => {
+    if (cancelled && cancelled[key]) return;
+    const existing = (assignments[key] || []).filter(id => byId.has(id) || comedians.some(c => c.id === id));
+    if (existing.length >= max) return;
+    const month = key.slice(0, 7), day = key.slice(0, 10);
+    const score = (c) => lvl(c) * 10 + (Number(c.presence) || 0) / 10
+      - 4 * (load[c.id + '|' + month] || 0) - 100 * (dayLoad[c.id + '|' + day] || 0);
+    const pool = [...byId.values()]
+      .filter(c => !existing.includes(c.id) && dispos[c.id]?.[key]?.dispo)
+      .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+    const picked = [];
+    const room = () => max - existing.length - picked.length;
+    const take = (c) => { if (c && room() > 0 && !picked.includes(c)) picked.push(c); };
+    const inLineup = (fn) => existing.some(id => byId.has(id) && fn(byId.get(id))) || picked.some(fn);
+    let mc = null;
+    if (!existing.length) {
+      // MC : d'abord ceux qui se sont déclarés MC sur ce créneau, le mieux noté
+      // en MC gagne ; sinon le meilleur MC noté parmi les dispos (« MC ? »).
+      const mcScore = (c) => (dispos[c.id]?.[key]?.mc ? 100 : 0) + mcLvl(c) * 10 - 100 * (dayLoad[c.id + '|' + day] || 0);
+      mc = pool.filter(c => dispos[c.id]?.[key]?.mc || mcLvl(c) > 0)
+        .sort((a, b) => mcScore(b) - mcScore(a) || score(b) - score(a))[0] || null;
+      take(mc);
+    }
+    const fresh = (c) => !dayLoad[c.id + '|' + day] && !picked.includes(c);
+    if (!inLineup(c => lvl(c) >= 4)) take(pool.find(c => lvl(c) >= 4 && fresh(c)));
+    if (!inLineup(c => c.gender === 'f')) take(pool.find(c => c.gender === 'f' && fresh(c)));
+    pool.forEach(c => take(c));
+    if (!picked.length) return;
+    // Ordre de passage : MC d'abord, puis du moins au plus fort, le mieux noté ferme.
+    const rest = picked.filter(c => c !== mc).sort((a, b) => lvl(a) - lvl(b) || (PRIO[a.prio] || 1) - (PRIO[b.prio] || 1));
+    const added = (mc ? [mc, ...rest] : rest).map(c => c.id);
+    added.forEach(id => {
+      load[id + '|' + month] = (load[id + '|' + month] || 0) + 1;
+      dayLoad[id + '|' + day] = (dayLoad[id + '|' + day] || 0) + 1;
+    });
+    out[key] = { existing, added };
+  });
+  return out;
+}
+// ── TEST-EXTRACT-END: proposeLineups ──
+
+let pendingProposal = null;
+
+function currentWeekSlotKeys() {
+  const weekStart = getWeekStart();
+  const keys = [];
+  const labels = {};
+  DAYS_CONFIG.forEach((day, di) => {
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + di + 1);
+    day.slots.forEach(slot => {
+      const k = dateKey(date, slot);
+      keys.push(k);
+      labels[k] = `${day.name} ${date.getDate()} ${MOIS[date.getMonth()]} · ${slot.replace('H', ':')}`;
+    });
+  });
+  return { keys, labels };
+}
+
+function openProposeLineups() {
+  const MAX = parseInt(document.getElementById('s-max')?.value) || 4;
+  const { keys, labels } = currentWeekSlotKeys();
+  pendingProposal = proposeLineups({
+    slotKeys: keys, comedians: COMEDIANS, dispos: DISPOS_DATA,
+    assignments, max: MAX, cancelled: cancelledSlots,
+  });
+  const entries = Object.entries(pendingProposal);
+  const body = document.getElementById('propose-list');
+  const nom = (id) => escapeHtmlLite(COMEDIANS.find(c => c.id === id)?.name || id);
+  if (!entries.length) {
+    body.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:14px;text-align:center;line-height:1.6">Rien à proposer cette semaine : les séances sont déjà complètes, ou personne d'autre ne s'est déclaré dispo.</div>`;
+  } else {
+    body.innerHTML = entries.map(([k, p]) => `
+      <div style="padding:8px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--s2)">
+        <div style="font-size:11px;font-weight:700;margin-bottom:5px">${escapeHtmlLite(labels[k] || k)}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:11px">
+          ${p.existing.map(id => `<span style="padding:2px 7px;border-radius:10px;background:var(--s3);color:var(--muted)">${nom(id)}</span>`).join('')}
+          ${p.added.map((id, i) => `<span style="padding:2px 7px;border-radius:10px;background:var(--o2);color:var(--o);border:1px solid var(--ob)">${(!p.existing.length && i === 0) ? '🎤 ' : '+ '}${nom(id)}</span>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('propose-apply').style.display = entries.length ? 'inline-block' : 'none';
+  openModal('modal-propose');
+}
+
+function applyProposedLineups() {
+  if (!pendingProposal) return;
+  let n = 0;
+  Object.entries(pendingProposal).forEach(([k, p]) => {
+    const cur = (assignments[k] || []).slice();
+    p.added.forEach(id => { if (!cur.includes(id)) { cur.push(id); n++; } });
+    assignments[k] = cur;
+  });
+  pendingProposal = null;
+  closeModal('modal-propose');
+  saveToSupabase();
+  renderPlanning();
+  toast(`✨ ${n} passage${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} — rien n'a été envoyé aux humoristes`);
+}
 function chgWk(d){weekOffset+=d;renderPlanning();}
 
 // ── EXPORT PDF ──
@@ -3794,12 +3974,17 @@ function renderHumoristes(){
       <div style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
         <span class="pp ${ppC[c.prio]}">${ppL[c.prio]}</span>
         <span style="font-size:9px;color:var(--muted);background:var(--s3);padding:1px 5px;border-radius:2px">${c.duration||10} min</span>
+        <span style="font-size:9px;padding:1px 5px;border-radius:2px;background:var(--s3);color:${c.gender==='f'?'#f472b6':'#60a5fa'}">${c.gender==='f'?'Femme':'Homme'}</span>
         <span class="drd ${drdC}"></span>
         <span style="font-size:8px;color:var(--muted)">${drdL}</span>
       </div>
       <div style="display:flex;gap:4px;margin-bottom:4px">
         ${c.email?`<span style="font-size:8px;color:var(--g);background:var(--g2);padding:1px 5px;border-radius:2px;border:1px solid var(--gb)">✉ Email</span>`:`<span style="font-size:8px;color:var(--muted2);background:var(--s3);padding:1px 5px;border-radius:2px">✉ Pas d'email</span>`}
         ${c.phone?`<span style="font-size:8px;color:var(--b);background:var(--b2);padding:1px 5px;border-radius:2px;border:1px solid var(--bb)">📱 WA</span>`:''}
+      </div>
+      <div style="display:flex;gap:10px;font-size:10px;margin-bottom:4px">
+        <span title="${c.level?'Ta note':'Note Stagely (recherche en ligne) — mets la tienne dans la fiche'}" style="color:${c.level?'var(--gold)':c.level_auto?'var(--muted)':'var(--muted2)'}">${c.level?'★'.repeat(c.level)+'☆'.repeat(5-c.level):c.level_auto?'★'.repeat(c.level_auto)+'☆'.repeat(5-c.level_auto)+' <span style="font-size:8px">Stagely</span>':'☆ pas noté'}</span>
+        ${c.mc_level?`<span title="Niveau MC" style="color:var(--gold)">🎤 ${c.mc_level}/5</span>`:''}
       </div>
       <div class="pres-row">
         <span style="font-size:9px;color:var(--muted)">Présence</span>
@@ -3812,6 +3997,103 @@ function renderHumoristes(){
       </div>
     </div>`;
   }).join('');
+}
+
+// ══════════════════════════════════════════════════
+// NOTES 1 À 5 (humoriste + MC) — page « Notes »
+// ══════════════════════════════════════════════════
+// c.level = note de l'admin, c.mc_level = note MC, c.level_auto = note
+// Stagely (recherche en ligne, avec c.level_auto_reason). c.gender_set =
+// genre confirmé (recherche ou admin) ; tant qu'il manque, le genre « m »
+// historique par défaut est affiché comme « à préciser ».
+let notesFilter = 'all', notesQ = '', notesSort = 'level';
+const _notesTimers = {};
+
+function setNotesFilter(f) {
+  notesFilter = f;
+  document.querySelectorAll('#view-notes .nt-chip').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  renderNotes();
+}
+
+function noteEff(c) { return c.level || c.level_auto || 0; }
+
+function starsHtml(id, kind, val) {
+  return `<div class="nt-stars ${kind === 'mc_level' ? 'mc' : ''}">${[1,2,3,4,5].map(n =>
+    `<button class="${n <= (val || 0) ? 'on' : ''}" title="${n}/5" onclick="setNote('${jsAttr(id)}','${kind}',${n})">${kind === 'mc_level' ? '●' : '★'}</button>`).join('')}</div>`;
+}
+
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  if (!list) return;
+  const bdg = document.getElementById('bdg-notes');
+  const actifs = COMEDIANS.filter(c => c.active !== false);
+  if (bdg) bdg.textContent = actifs.filter(c => !c.level).length;
+  const q = notesQ.trim().toLowerCase();
+  let rows = actifs.filter(c => {
+    if (q && !c.name.toLowerCase().includes(q)) return false;
+    if (notesFilter === 'todo') return !c.level;
+    if (notesFilter === 'f') return c.gender === 'f';
+    if (notesFilter === 'g') return !c.gender_set;
+    return true;
+  });
+  rows.sort(notesSort === 'name' ? (a, b) => a.name.localeCompare(b.name)
+    : (a, b) => noteEff(b) - noteEff(a) || a.name.localeCompare(b.name));
+  const cnt = document.getElementById('notes-count');
+  if (cnt) cnt.textContent = `${actifs.filter(c => c.level).length}/${actifs.length} notés par toi`;
+  if (!rows.length) { list.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:20px;text-align:center">Aucun humoriste ne correspond.</div>`; return; }
+  list.innerHTML = rows.map(c => {
+    const g = c.gender_set ? c.gender : null;
+    const auto = c.level_auto
+      ? `<span class="st">${'★'.repeat(c.level_auto)}${'☆'.repeat(5 - c.level_auto)}</span> <strong style="color:var(--text)">${c.level_auto}/5</strong>`
+      : `<span style="color:var(--muted2)">Rien trouvé en ligne</span>`;
+    return `<div class="nt-row">
+      <div class="nt-name"><span class="gdot g${c.gender}"></span><span class="n" title="${escapeAttr(c.name)}">${escapeHtmlLite(c.name)}</span></div>
+      <div class="nt-g ${g ? '' : 'unset'}" title="${g ? 'Genre' : 'Genre à préciser'}">
+        <button class="${g === 'm' ? 'on-m' : ''}" onclick="setGender('${jsAttr(c.id)}','m')">H</button>
+        <button class="${g === 'f' ? 'on-f' : ''}" onclick="setGender('${jsAttr(c.id)}','f')">F</button>
+      </div>
+      <div class="nt-auto"><div class="nt-lbl">Note Stagely</div>${auto}
+        ${c.level_auto_reason ? `<div class="why" onclick="this.classList.toggle('open')" title="Cliquer pour tout lire">${escapeHtmlLite(c.level_auto_reason)}</div>` : ''}</div>
+      <div><div class="nt-lbl">Ta note</div>${starsHtml(c.id, 'level', c.level)}</div>
+      <div><div class="nt-lbl">MC</div>${starsHtml(c.id, 'mc_level', c.mc_level)}</div>
+    </div>`;
+  }).join('');
+}
+
+function setNote(id, kind, n) {
+  const c = COMEDIANS.find(x => x.id === id);
+  if (!c) return;
+  c[kind] = c[kind] === n ? null : n;   // reclic sur la même étoile = effacer
+  renderNotes();
+  queueComedianSave(c);
+}
+
+function setGender(id, g) {
+  const c = COMEDIANS.find(x => x.id === id);
+  if (!c) return;
+  c.gender = g; c.gender_set = true;
+  renderNotes();
+  queueComedianSave(c);
+}
+
+// Une écriture par humoriste, regroupée (plusieurs clics rapides = 1 envoi).
+// La ligne COMPLÈTE est renvoyée : l'upsert remplace les colonnes fournies,
+// un envoi partiel remettrait priorité / présence / durée aux valeurs par défaut.
+function queueComedianSave(c) {
+  clearTimeout(_notesTimers[c.id]);
+  _notesTimers[c.id] = setTimeout(async () => {
+    saveAll();
+    if (!sbConnected) return;
+    const ok = await adminWrite('sync', { comedians: [{
+      id: c.id, name: c.name, prio: c.prio, presence: c.presence,
+      gender: c.gender, duration: c.duration, phone: c.phone || '',
+      email: c.email || '', notes: c.notes || '', active: c.active !== false,
+      cachet_amount: Number.isFinite(c.cachet_amount) ? c.cachet_amount : undefined,
+      level: c.level ?? null, mc_level: c.mc_level ?? null,
+      gender_set: !!c.gender_set,
+    }] });
+    showSaveIndicator(ok === false ? '✕ Note non enregistrée — réessaie' : '✓ Note enregistrée');
+  }, 600);
 }
 
 let ficheId = null;
@@ -3858,6 +4140,25 @@ function openFiche(id) {
           <option value="new" ${c.prio==='new'?'selected':''}>Nouveau</option>
           <option value="regular" ${c.prio==='regular'?'selected':''}>Régulier</option>
           <option value="headliner" ${c.prio==='headliner'?'selected':''}>Headliner</option>
+        </select></div>
+      <div class="fr"><label class="fl">Genre</label>
+        <select class="fsl" id="fiche-gender">
+          <option value="m" ${c.gender!=='f'?'selected':''}>Homme</option>
+          <option value="f" ${c.gender==='f'?'selected':''}>Femme</option>
+        </select></div>
+      <div class="fr"><label class="fl">⭐ Niveau humoriste (sur 5)</label>
+        <select class="fsl" id="fiche-level">
+          <option value="" ${!c.level?'selected':''}>Pas noté</option>
+          ${[1,2,3,4,5].map(n=>`<option value="${n}" ${c.level===n?'selected':''}>${'★'.repeat(n)}${'☆'.repeat(5-n)} — ${n}/5</option>`).join('')}
+        </select></div>
+      ${c.level_auto?`<div class="fr" style="grid-column:1/-1;background:var(--s2);border:1px solid var(--border2);border-radius:4px;padding:8px 10px;font-size:11px;line-height:1.5">
+        <div><strong style="color:var(--gold)">Note Stagely : ${'★'.repeat(c.level_auto)}${'☆'.repeat(5-c.level_auto)} ${c.level_auto}/5</strong> <span style="color:var(--muted)">— d'après une recherche en ligne, remplacée par ta note dès que tu en mets une</span></div>
+        ${c.level_auto_reason?`<div style="color:var(--muted);margin-top:3px">${escapeHtmlLite(c.level_auto_reason)}</div>`:''}
+      </div>`:''}
+      <div class="fr"><label class="fl">🎤 Niveau MC (sur 5)</label>
+        <select class="fsl" id="fiche-mclevel">
+          <option value="" ${!c.mc_level?'selected':''}>Ne fait pas MC / pas noté</option>
+          ${[1,2,3,4,5].map(n=>`<option value="${n}" ${c.mc_level===n?'selected':''}>${'★'.repeat(n)}${'☆'.repeat(5-n)} — ${n}/5</option>`).join('')}
         </select></div>
       <div class="fr"><label class="fl">Taux de présence (%)</label>
         <input class="fi" id="fiche-pres" type="number" value="${c.presence}" min="0" max="100"></div>
@@ -3910,6 +4211,12 @@ async function saveFiche() {
   c.prio = document.getElementById('fiche-prio')?.value || c.prio;
   c.presence = parseInt(document.getElementById('fiche-pres')?.value) || c.presence;
   c.notes = document.getElementById('fiche-notes')?.value || '';
+  const gEl = document.getElementById('fiche-gender');
+  if (gEl) { c.gender = gEl.value === 'f' ? 'f' : 'm'; c.gender_set = true; }
+  const lvEl = document.getElementById('fiche-level');
+  if (lvEl) c.level = lvEl.value ? parseInt(lvEl.value) : null;
+  const mlEl = document.getElementById('fiche-mclevel');
+  if (mlEl) c.mc_level = mlEl.value ? parseInt(mlEl.value) : null;
   // Cachet (chantier "cachet", 2026-08) — champ absent du DOM pour un club
   // non-Pro (openFiche() ne le rend pas du tout, voir hasProAccess() plus
   // haut) : c.cachet_amount reste alors tel quel, jamais réinitialisé par
@@ -3933,7 +4240,8 @@ async function saveFiche() {
         // cachet_amount seulement inclus si le champ était présent dans le
         // formulaire (club Pro) — voir sanitizeComedian()/requireProAccess()
         // côté serveur (api/admin-write.js) pour le gate définitif.
-        ...(cachetEl ? { cachet_amount: c.cachet_amount } : {})
+        ...(cachetEl ? { cachet_amount: c.cachet_amount } : {}),
+        level: c.level ?? null, mc_level: c.mc_level ?? null, gender_set: !!c.gender_set,
       }]
     });
     showSaveIndicator('✓ Synchronisé');
@@ -5548,6 +5856,8 @@ async function saveToSupabase() {
         // upsert (voir sanitizeComedian(), api/admin-write.js). Effacer un
         // cachet ne passe QUE par la fiche (saveFiche()), jamais ici.
         cachet_amount: Number.isFinite(c.cachet_amount) ? c.cachet_amount : undefined,
+        level: Number.isFinite(c.level) ? c.level : undefined,
+        mc_level: Number.isFinite(c.mc_level) ? c.mc_level : undefined,
       }))} : {}),
       // Remplace intégralement côté serveur (reflète clearAll aussi) — donc
       // jamais envoyé si le planning n'a pas été entièrement chargé.
@@ -6550,6 +6860,23 @@ async function downloadAccountingCSV() {
     <div class="ma">
       <button class="btn btn-ghost" id="mc-clear-btn" style="display:none;margin-right:auto;color:var(--r)" onclick="clearSlotMC()">✕ Retirer le MC</button>
       <button class="btn btn-ghost" onclick="closeModal('modal-mc')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-propose">
+  <div class="modal" style="width:480px">
+    <div class="modal-title">✨ Line-ups proposés</div>
+    <div style="font-size:10px;color:var(--muted);line-height:1.6;margin-bottom:12px">
+      Stagely complète les places libres de la semaine avec les humoristes dispos, selon
+      tes notes sur 5 : le meilleur MC dispo en tête, le mieux noté pour fermer, au moins
+      une humoriste si possible, en faisant tourner ceux qui ont le moins joué ce mois. Les line-ups déjà commencés
+      sont gardés. Rien n'est enregistré avant « Appliquer », et rien n'est envoyé aux humoristes.
+    </div>
+    <div id="propose-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+    <div class="ma">
+      <button class="btn btn-ghost" onclick="closeModal('modal-propose')">Annuler</button>
+      <button class="btn btn-o" id="propose-apply" onclick="applyProposedLineups()">Appliquer</button>
     </div>
   </div>
 </div>

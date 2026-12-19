@@ -150,6 +150,15 @@ function sanitizeComedian(row) {
   // Pro ne s'applique QUE quand une valeur numérique positive est proposée
   // (jamais quand elle est absente ou remise à null — effacer un cachet
   // n'a besoin d'être bloqué pour personne).
+  // level / mc_level (notes sur 5 de l'admin) : même règle que cachet_amount —
+  // clé absente = colonne non touchée, null = effacée, entier 1..5 = réglée.
+  for (const k of ['level', 'mc_level', 'level_auto']) {
+    if (row[k] === null) out[k] = null;
+    else if (Number.isInteger(row[k]) && row[k] >= 1 && row[k] <= 5) out[k] = row[k];
+  }
+  if (typeof row.gender_set === 'boolean') out.gender_set = row.gender_set;
+  if (row.level_auto_reason === null) out.level_auto_reason = null;
+  else if (typeof row.level_auto_reason === 'string') out.level_auto_reason = stripMarkup(row.level_auto_reason, 400);
   if (row.cachet_amount === null) {
     out.cachet_amount = null;
   } else if (typeof row.cachet_amount === 'number' && Number.isFinite(row.cachet_amount) && row.cachet_amount >= 0) {
