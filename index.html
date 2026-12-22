@@ -3532,7 +3532,15 @@ function clearAll(){assignments={};saveToSupabase();renderPlanning();toast('Plan
 // fermer, au moins une humoriste si possible, puis les plus prioritaires /
 // les plus fiables — en faisant tourner ceux qui ont le moins joué ce mois.
 // ── TEST-EXTRACT-START: proposeLineups ──
-function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancelled }) {
+function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancelled, seed = 0 }) {
+  // seed = 0 : proposition stable (la « meilleure »). Autre seed : on mélange un
+  // peu les scores pour obtenir une autre proposition équivalente.
+  const jitter = (id, key) => {
+    if (!seed) return 0;
+    let h = 2166136261 ^ seed;
+    for (const ch of id + '|' + key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 1000) / 1000 * 14; // 0 à 14 points, ≈ 1,4 étoile
+  };
   const PRIO = { headliner: 3, regular: 2, new: 1 };
   // Niveau sur 5 noté par l'admin dans la fiche ; sans note, on le déduit de
   // la priorité (headliner ≈ 4, régulier ≈ 3, nouveau ≈ 2).
@@ -3556,8 +3564,12 @@ function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancell
     const existing = (assignments[key] || []).filter(id => byId.has(id) || comedians.some(c => c.id === id));
     if (existing.length >= max) return;
     const month = key.slice(0, 7), day = key.slice(0, 10);
-    const score = (c) => lvl(c) * 10 + (Number(c.presence) || 0) / 10
-      - 4 * (load[c.id + '|' + month] || 0) - 100 * (dayLoad[c.id + '|' + day] || 0);
+    // Équité : chaque passage déjà fait (ou proposé) ce mois coûte 20 points,
+    // soit deux étoiles d'écart. Les mieux notés passent un peu plus souvent,
+    // mais ceux qui jouent peu remontent vite.
+    const score = (c) => lvl(c) * 10 + (Number(c.presence) || 0) / 20
+      - 20 * (load[c.id + '|' + month] || 0) - 100 * (dayLoad[c.id + '|' + day] || 0)
+      + jitter(c.id, key);
     const pool = [...byId.values()]
       .filter(c => !existing.includes(c.id) && dispos[c.id]?.[key]?.dispo)
       .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
@@ -3569,14 +3581,24 @@ function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancell
     if (!existing.length) {
       // MC : d'abord ceux qui se sont déclarés MC sur ce créneau, le mieux noté
       // en MC gagne ; sinon le meilleur MC noté parmi les dispos (« MC ? »).
-      const mcScore = (c) => (dispos[c.id]?.[key]?.mc ? 100 : 0) + mcLvl(c) * 10 - 100 * (dayLoad[c.id + '|' + day] || 0);
+      const mcScore = (c) => (dispos[c.id]?.[key]?.mc ? 100 : 0) + mcLvl(c) * 10 - 20 * (load[c.id + '|' + month] || 0)
+        - 100 * (dayLoad[c.id + '|' + day] || 0) + jitter(c.id, 'mc' + key);
       mc = pool.filter(c => dispos[c.id]?.[key]?.mc || mcLvl(c) > 0)
         .sort((a, b) => mcScore(b) - mcScore(a) || score(b) - score(a))[0] || null;
       take(mc);
     }
     const fresh = (c) => !dayLoad[c.id + '|' + day] && !picked.includes(c);
-    if (!inLineup(c => lvl(c) >= 4)) take(pool.find(c => lvl(c) >= 4 && fresh(c)));
-    if (!inLineup(c => c.gender === 'f')) take(pool.find(c => c.gender === 'f' && fresh(c)));
+    // Les règles « un fort » et « une femme » ne doivent pas faire jouer toujours
+    // les mêmes : on ne force que quelqu'un qui n'a pas déjà beaucoup plus joué
+    // ce mois que les moins programmés.
+    const ld = (c) => load[c.id + '|' + month] || 0;
+    const minLd = pool.length ? Math.min(...pool.map(ld)) : 0;
+    const fair = (c) => ld(c) <= minLd + 1;
+    // Deux « forts » (4 ou 5 étoiles) par plateau quand il y en a assez de dispos.
+    const strong = (c) => lvl(c) >= 4;
+    const nbStrong = () => existing.filter(id => byId.has(id) && strong(byId.get(id))).length + picked.filter(strong).length;
+    for (let i = 0; i < 2 && nbStrong() < 2; i++) take(pool.find(c => strong(c) && fresh(c) && fair(c)));
+    if (!inLineup(c => c.gender === 'f')) take(pool.find(c => c.gender === 'f' && fresh(c) && fair(c)));
     pool.forEach(c => take(c));
     if (!picked.length) return;
     // Ordre de passage : MC d'abord, puis du moins au plus fort, le mieux noté ferme.
@@ -3593,6 +3615,7 @@ function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancell
 // ── TEST-EXTRACT-END: proposeLineups ──
 
 let pendingProposal = null;
+let proposalSeed = 0;
 
 function currentWeekSlotKeys() {
   const weekStart = getWeekStart();
@@ -3610,12 +3633,13 @@ function currentWeekSlotKeys() {
   return { keys, labels };
 }
 
-function openProposeLineups() {
+function openProposeLineups(another) {
+  proposalSeed = another ? proposalSeed + 1 : 0;
   const MAX = parseInt(document.getElementById('s-max')?.value) || 4;
   const { keys, labels } = currentWeekSlotKeys();
   pendingProposal = proposeLineups({
     slotKeys: keys, comedians: COMEDIANS, dispos: DISPOS_DATA,
-    assignments, max: MAX, cancelled: cancelledSlots,
+    assignments, max: MAX, cancelled: cancelledSlots, seed: proposalSeed,
   });
   const entries = Object.entries(pendingProposal);
   const body = document.getElementById('propose-list');
@@ -3631,8 +3655,17 @@ function openProposeLineups() {
           ${p.added.map((id, i) => `<span style="padding:2px 7px;border-radius:10px;background:var(--o2);color:var(--o);border:1px solid var(--ob)">${(!p.existing.length && i === 0) ? '🎤 ' : '+ '}${nom(id)}</span>`).join('')}
         </div>
       </div>`).join('');
+    // Récap équité : passages de la semaine par humoriste (existants + proposés).
+    const cnt = {};
+    entries.forEach(([, p]) => [...p.existing, ...p.added].forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }));
+    const tri = Object.entries(cnt).sort((a, b) => b[1] - a[1] || nom(a[0]).localeCompare(nom(b[0])));
+    body.innerHTML += `<div style="padding:8px 10px;border:1px dashed var(--border2);border-radius:6px;font-size:10px;color:var(--muted);line-height:1.7">
+      <b style="color:var(--text)">Passages cette semaine</b> · ${tri.length} humoristes<br>
+      ${tri.map(([id, n]) => `${nom(id)} ×${n}`).join(' · ')}</div>`;
   }
   document.getElementById('propose-apply').style.display = entries.length ? 'inline-block' : 'none';
+  document.getElementById('propose-other').style.display = entries.length ? 'inline-block' : 'none';
+  if (another) toast(`🔀 Proposition n°${proposalSeed + 1}`);
   openModal('modal-propose');
 }
 
@@ -6878,13 +6911,15 @@ async function downloadAccountingCSV() {
     <div class="modal-title">✨ Line-ups proposés</div>
     <div style="font-size:10px;color:var(--muted);line-height:1.6;margin-bottom:12px">
       Stagely complète les places libres de la semaine avec les humoristes dispos, selon
-      tes notes sur 5 : le meilleur MC dispo en tête, le mieux noté pour fermer, au moins
-      une humoriste si possible, en faisant tourner ceux qui ont le moins joué ce mois. Les line-ups déjà commencés
+      tes notes sur 5 : le meilleur MC dispo en tête, deux humoristes forts (4-5 ★) par plateau,
+      le mieux noté pour fermer, au moins une humoriste si possible, en répartissant les passages équitablement sur le mois.
+      « Autre proposition » en tire une nouvelle, aussi équilibrée. Les line-ups déjà commencés
       sont gardés. Rien n'est enregistré avant « Appliquer », et rien n'est envoyé aux humoristes.
     </div>
     <div id="propose-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
     <div class="ma">
       <button class="btn btn-ghost" onclick="closeModal('modal-propose')">Annuler</button>
+      <button class="btn btn-ghost" id="propose-other" onclick="openProposeLineups(true)">🔀 Autre proposition</button>
       <button class="btn btn-o" id="propose-apply" onclick="applyProposedLineups()">Appliquer</button>
     </div>
   </div>

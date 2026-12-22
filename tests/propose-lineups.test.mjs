@@ -75,3 +75,41 @@ test('notes sur 5 : ta note > note Stagely > priorité ; meilleur MC noté en t�
   assert.ok(ids.includes('c'), 'la femme notée 4 par Stagely est prise');
   assert.ok(!ids.includes('b'), 'headliner noté 2/5 passe après les mieux notés');
 });
+
+test('équité : sur une semaine, les passages sont répartis à peu près également', () => {
+  const people = Array.from({ length: 8 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, prio: 'regular', presence: 90, gender: i === 0 ? 'f' : 'm', level: i < 2 ? 5 : 3 }));
+  const keys = ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'].map(d => d + '-20H15');
+  const dispos = Object.fromEntries(people.map(c => [c.id, Object.fromEntries(keys.map(k => [k, { dispo: true }]))]));
+  const r = propose({ slotKeys: keys, comedians: people, dispos, assignments: {}, max: 4, cancelled: {} });
+  const cnt = {};
+  Object.values(r).forEach(p => p.added.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }));
+  const vals = people.map(c => cnt[c.id] || 0);
+  assert.ok(Math.max(...vals) - Math.min(...vals) <= 2, 'écart de passages ≤ 2 : ' + vals.join(','));
+});
+
+test('autre proposition (seed) : line-up différent mais toujours valide', () => {
+  const people = Array.from({ length: 10 }, (_, i) => ({ id: 'q' + i, name: 'Q' + i, prio: 'regular', presence: 90, gender: i < 2 ? 'f' : 'm', level: 3 + (i % 3) }));
+  const keys = ['2026-12-22-20H15', '2026-12-23-20H15', '2026-12-24-20H15'];
+  const dispos = Object.fromEntries(people.map(c => [c.id, Object.fromEntries(keys.map(k => [k, { dispo: true }]))]));
+  const base = propose({ slotKeys: keys, comedians: people, dispos, assignments: {}, max: 4, cancelled: {}, seed: 0 });
+  let differs = false;
+  for (let seed = 1; seed <= 5; seed++) {
+    const r = propose({ slotKeys: keys, comedians: people, dispos, assignments: {}, max: 4, cancelled: {}, seed });
+    keys.forEach(k => {
+      assert.equal(r[k].added.length, 4);
+      assert.ok(r[k].added.some(id => people.find(c => c.id === id).gender === 'f'), 'une femme par plateau');
+      if (JSON.stringify([...r[k].added].sort()) !== JSON.stringify([...base[k].added].sort())) differs = true;
+    });
+  }
+  assert.ok(differs, 'au moins une proposition différente');
+});
+
+test('deux forts (4-5 étoiles) par plateau quand il y en a assez', () => {
+  const people = Array.from({ length: 12 }, (_, i) => ({ id: 's' + i, name: 'S' + i, prio: 'regular', presence: 90, gender: i % 4 === 0 ? 'f' : 'm', level: i < 4 ? 5 : 2 }));
+  const keys = ['2026-12-22-20H15', '2026-12-23-20H15'];
+  const dispos = Object.fromEntries(people.map(c => [c.id, Object.fromEntries(keys.map(k => [k, { dispo: true }]))]));
+  for (let seed = 0; seed < 4; seed++) {
+    const r = propose({ slotKeys: keys, comedians: people, dispos, assignments: {}, max: 4, cancelled: {}, seed });
+    keys.forEach(k => assert.equal(r[k].added.filter(id => people.find(c => c.id === id).level >= 4).length >= 2, true, 'seed ' + seed + ' ' + k));
+  }
+});
