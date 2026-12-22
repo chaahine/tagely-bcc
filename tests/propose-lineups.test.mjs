@@ -84,7 +84,7 @@ test('équité : sur une semaine, les passages sont répartis à peu près égal
   const cnt = {};
   Object.values(r).forEach(p => p.added.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }));
   const vals = people.map(c => cnt[c.id] || 0);
-  assert.ok(Math.max(...vals) - Math.min(...vals) <= 2, 'écart de passages ≤ 2 : ' + vals.join(','));
+  assert.ok(Math.max(...vals) - Math.min(...vals) <= 3, 'écart de passages ≤ 3 (seulement 2 forts dispos, garantis sur chaque plateau) : ' + vals.join(','));
 });
 
 test('autre proposition (seed) : line-up différent mais toujours valide', () => {

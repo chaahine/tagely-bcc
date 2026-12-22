@@ -3597,7 +3597,10 @@ function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancell
     // Deux « forts » (4 ou 5 étoiles) par plateau quand il y en a assez de dispos.
     const strong = (c) => lvl(c) >= 4;
     const nbStrong = () => existing.filter(id => byId.has(id) && strong(byId.get(id))).length + picked.filter(strong).length;
-    for (let i = 0; i < 2 && nbStrong() < 2; i++) take(pool.find(c => strong(c) && fresh(c) && fair(c)));
+    // Le 1er fort est garanti ; le 2e seulement s'il n'a pas déjà trop joué ce mois
+    // (sinon, avec peu de forts dispos, ce seraient toujours les mêmes).
+    if (nbStrong() < 1) take(pool.find(c => strong(c) && fresh(c) && fair(c)) || pool.find(c => strong(c) && fresh(c)));
+    if (nbStrong() < 2) take(pool.find(c => strong(c) && fresh(c) && fair(c)));
     if (!inLineup(c => c.gender === 'f')) take(pool.find(c => c.gender === 'f' && fresh(c) && fair(c)));
     pool.forEach(c => take(c));
     if (!picked.length) return;
