@@ -423,3 +423,20 @@ test('switch-club : colonne payment_mode absente en base -> repli "chapeau", swi
 });
 
 console.log('\nTests "cachet + export comptable" terminés — voir le résumé du test runner ci-dessus (node --test).');
+
+test('sync comedians : lignes aux clés différentes (notes sur certains seulement) -> un POST par jeu de clés (PGRST102)', async () => {
+  const token = tokenForClub(PRO_CLUB_ID);
+  const mock = installFetchMock(clubAwareResponder());
+  const res = fakeRes();
+  await adminWriteHandler(fakeReq({ token, body: { action: 'sync', payload: {
+    comedians: [{ id: 'c1', name: 'A', level: 4 }, { id: 'c2', name: 'B' }, { id: 'c3', name: 'C', level: 2, mc_level: 3 }],
+  } } }), res);
+  mock.restore();
+  assert.equal(res.statusCode, 200);
+  const posts = mock.calls.filter(c => c.url.includes('/comedians') && c.method === 'POST');
+  assert.equal(posts.reduce((n, p) => n + p.body.length, 0), 3, 'les 3 humoristes sont envoyés');
+  for (const p of posts) {
+    const sig = Object.keys(p.body[0]).sort().join(',');
+    assert.ok(p.body.every(r => Object.keys(r).sort().join(',') === sig), 'toutes les lignes d\'un POST ont les mêmes clés');
+  }
+});

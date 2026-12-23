@@ -278,7 +278,13 @@ export default async function handler(req, res) {
               return rest;
             });
           }
-          if (rows.length) await sbAdmin('comedians', { method: 'POST', params: '?on_conflict=id', body: rows });
+          // PostgREST refuse un envoi groupé dont les lignes n'ont pas toutes les
+          // mêmes clés (PGRST102 « All object keys must match »). Les colonnes
+          // optionnelles (level, mc_level, cachet_amount…) ne sont présentes que
+          // sur certaines lignes : on envoie donc un lot par jeu de clés.
+          const groups = new Map();
+          rows.forEach(r => { const sig = Object.keys(r).sort().join(','); if (!groups.has(sig)) groups.set(sig, []); groups.get(sig).push(r); });
+          for (const g of groups.values()) await sbAdmin('comedians', { method: 'POST', params: '?on_conflict=id', body: g });
           out.comedians = rows.length;
         }
 
