@@ -3619,6 +3619,7 @@ function proposeLineups({ slotKeys, comedians, dispos, assignments, max, cancell
 
 let pendingProposal = null;
 let proposalSeed = 0;
+let proposalSize = null; // nombre d'humoristes par line-up choisi dans la fenêtre (3 ou 4)
 
 function currentWeekSlotKeys() {
   const weekStart = getWeekStart();
@@ -3638,7 +3639,13 @@ function currentWeekSlotKeys() {
 
 function openProposeLineups(another) {
   proposalSeed = another ? proposalSeed + 1 : 0;
-  const MAX = parseInt(document.getElementById('s-max')?.value) || 4;
+  const settingMax = parseInt(document.getElementById('s-max')?.value) || 4;
+  if (!proposalSize) proposalSize = Math.min(4, Math.max(3, settingMax));
+  const MAX = proposalSize;
+  document.querySelectorAll('#propose-size button').forEach(b => {
+    const on = +b.dataset.n === MAX;
+    b.className = 'btn ' + (on ? 'btn-o' : 'btn-ghost');
+  });
   const { keys, labels } = currentWeekSlotKeys();
   pendingProposal = proposeLineups({
     slotKeys: keys, comedians: COMEDIANS, dispos: DISPOS_DATA,
@@ -6918,6 +6925,13 @@ async function downloadAccountingCSV() {
       le mieux noté pour fermer, au moins une humoriste si possible, en répartissant les passages équitablement sur le mois.
       « Autre proposition » en tire une nouvelle, aussi équilibrée. Les line-ups déjà commencés
       sont gardés. Rien n'est enregistré avant « Appliquer », et rien n'est envoyé aux humoristes.
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:11px">
+      <span>Humoristes par line-up (MC compris) :</span>
+      <span id="propose-size" style="display:flex;gap:4px">
+        <button class="btn btn-ghost" data-n="3" style="padding:3px 12px" onclick="proposalSize=3;proposalSeed=Math.max(0,proposalSeed-1);openProposeLineups(proposalSeed>0)">3</button>
+        <button class="btn btn-ghost" data-n="4" style="padding:3px 12px" onclick="proposalSize=4;proposalSeed=Math.max(0,proposalSeed-1);openProposeLineups(proposalSeed>0)">4</button>
+      </span>
     </div>
     <div id="propose-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
     <div class="ma">
